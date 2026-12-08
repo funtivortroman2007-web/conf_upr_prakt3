@@ -45,24 +45,30 @@ def parse_program(source: str) -> list[Instruction]:
         if not line:
             continue
 
-        match = re.fullmatch(r"([a-zA-Z_]+)\s+([^,\s]+)\s*,\s*([^,\s]+)", line)
+        pattern = r"([a-zA-Z_]+)\s+([^,\s]+)\s*,\s*([^,\s]+)"
+        match = re.fullmatch(pattern, line)
         if not match:
             raise AssemblyError(f"line {line_number}: expected COMMAND B, C")
 
         command = ALIASES.get(match.group(1).lower(), match.group(1).lower())
         if command not in COMMANDS:
-            raise AssemblyError(f"line {line_number}: unknown command '{match.group(1)}'")
+            raise AssemblyError(
+                f"line {line_number}: unknown command '{match.group(1)}'"
+            )
 
         opcode, b_bits, c_bits, size = COMMANDS[command]
         try:
             b, c = (int(value, 0) for value in match.groups()[1:])
         except ValueError as error:
-            raise AssemblyError(f"line {line_number}: B and C must be integers") from error
+            raise AssemblyError(
+                f"line {line_number}: B and C must be integers"
+            ) from error
 
         for field, value, bits in (("B", b, b_bits), ("C", c, c_bits)):
             if not 0 <= value < 1 << bits:
                 raise AssemblyError(
-                    f"line {line_number}: {field} must be between 0 and {(1 << bits) - 1}"
+                    f"line {line_number}: {field} must be between "
+                    f"0 and {(1 << bits) - 1}"
                 )
 
         instructions.append(Instruction(opcode, b, c, b_bits, c_bits, size))
@@ -83,14 +89,20 @@ def main() -> int:
         if args.input.resolve() == args.output.resolve():
             raise AssemblyError("input and output paths must be different")
         instructions = parse_program(args.input.read_text(encoding="utf-8"))
-        args.output.write_bytes(b"".join(instruction.encode() for instruction in instructions))
+        binary = b"".join(
+            instruction.encode() for instruction in instructions
+        )
+        args.output.write_bytes(binary)
     except (AssemblyError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
 
     if args.test:
         for instruction in instructions:
-            print(f"A={instruction.opcode}, B={instruction.b}, C={instruction.c}")
+            print(
+                f"A={instruction.opcode}, "
+                f"B={instruction.b}, C={instruction.c}"
+            )
     return 0
 
 
